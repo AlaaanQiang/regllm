@@ -12,6 +12,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+from decimal import Decimal
 from functools import partial
 
 from regllm.errors import SchemaError
@@ -158,13 +159,19 @@ def check_grounded(
         words = [w for w in words if w not in title_words]
     if not words:
         return None
-    share = sum(w in source_words for w in words) / len(words)
+    matches = sum(w in source_words for w in words)
+    share = matches / len(words)
     # "llm:<model>" and "human:<role>" share the threshold of their kind. Any
     # other value fails the schema check and is held to the llm bar here.
     kind = record.generator.partition(":")[0]
     threshold = thresholds.get(kind, thresholds["llm"])
     if share < threshold:
-        return f"only {share:.0%} of answer words appear in the source (need {threshold:.0%})"
+        # Truncate the word ratio to tenths of a percent without rounding up to the threshold.
+        percent = (matches * 1000 // len(words)) / 10
+        return (
+            f"only {percent:.1f}% of answer words appear in the source "
+            f"(need {Decimal(str(threshold)):%})"
+        )
     return None
 
 

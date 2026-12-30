@@ -201,6 +201,10 @@ written by a person, so label only answers that were.
 their default. The build summary prints the thresholds used, and
 `BuildResult.report.grounding_thresholds` holds them.
 
+The check compares the unrounded share with the threshold. Failure messages
+round the share down to one decimal place. For example, two matches out of
+three appear as `66.6%` when the threshold is `67%`.
+
 `regllm build` generates `template` and `llm` records; externally written
 records, including `human` records, can be imported with `--records-from` or
 checked with `regllm validate`. Thresholds are not stored in the records, so

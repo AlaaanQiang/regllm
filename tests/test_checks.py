@@ -128,6 +128,22 @@ def _record(provision, **changes):
     return dataclasses.replace(_records(provision)[0], **changes)
 
 
+@pytest.mark.parametrize(
+    ("answer", "threshold", "share", "minimum"),
+    [
+        ("alpha bravo charlie", 0.67, "66.6%", "67%"),
+        ("alpha bravo charlie delta", 0.5000001, "50.0%", "50.00001%"),
+    ],
+)
+def test_grounding_failure_keeps_share_below_threshold(answer, threshold, share, minimum):
+    provision = make_provision(text="alpha bravo")
+    record = _record(provision, reference=answer)
+    report = run_checks([record], [provision], grounding_thresholds={"template": threshold})
+    [(_, [failure])] = report.failed
+    assert failure.check == "grounded"
+    assert failure.detail == f"only {share} of answer words appear in the source (need {minimum})"
+
+
 @pytest.mark.parametrize("generator", ["human", "human:reviewer"])
 @pytest.mark.parametrize("answer", [HALF_GROUNDED, UNGROUNDED])
 def test_human_answer_has_no_grounding_minimum_by_default(provision, generator, answer):
